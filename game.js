@@ -305,7 +305,9 @@
     canvas.addEventListener('pointermove', event => { if (event.pointerType === 'mouse' || canvas.hasPointerCapture(event.pointerId)) pointer(event); });
     doc.addEventListener('keydown', event => {
       const isControl = ['ArrowLeft', 'ArrowRight', 'a', 'A', 'd', 'D', ' '].includes(event.key);
-      if (!isControl || (event.target !== canvas && event.target !== doc.body)) return;
+      const onGame = event.target === canvas || event.target === doc.body;
+      const onButton = event.target.closest && event.target.closest('button');
+      if (!isControl || (!onGame && (event.key === ' ' || !onButton || event.altKey || event.ctrlKey || event.metaKey))) return;
       event.preventDefault();
       if (event.key === ' ' && !event.repeat) start();
       else keys.add(event.key.toLowerCase());
