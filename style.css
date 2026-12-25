@@ -18,3 +18,10 @@ footer{display:flex;justify-content:space-between;padding:35px 0;font-size:9px}
 @media(max-width:700px){.topbar{height:68px}.top-note,.intro-badge{display:none}main{padding-top:30px}.intro{margin-bottom:24px}.layout{grid-template-columns:1fr}.sidebar{grid-template-columns:1fr 1fr}.sidebar-note{grid-column:1/-1}.game-header{height:68px;padding:0 15px}.game-footer{padding:0 15px}.stats{gap:15px}.stats strong{font-size:15px}}
 @media(max-width:470px){.page{padding:0 14px}.brand{font-size:12px;letter-spacing:1px}.sound-button{padding:9px 11px}.intro h1{font-size:39px}.sidebar{grid-template-columns:1fr}.sidebar-note{grid-column:auto}.game-title strong{font-size:10px}.game-title small{font-size:8px}.mini-paw{display:none}.stats{gap:12px}.stats strong{font-size:14px}.overlay-card{padding:18px 22px}.overlay-star{margin-top:-39px;width:40px;height:40px}.overlay-card h2{font-size:22px}.overlay-card p:not(.eyebrow){font-size:11px}.primary-button{margin:12px 0 9px;padding:10px}.overlay-card small{font-size:7px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+.primary-button{color:var(--ink)}
+.instructions small,.shortcut,.shortcut span{color:#51435c}
+.shortcut button{color:#6850a2}
+.game-footer{gap:8px}
+.pause-button{min-height:44px;padding:0 12px;border:0;background:none;color:#51435c;font-size:12px;font-weight:800}
+.pause-button:disabled{opacity:.5;cursor:default}
+@media(max-width:470px){.footer-tagline{display:none}}

@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { Game, WIDTH, HEIGHT, PADDLE_Y } = require('../game.js');
+const { Game, WIDTH, HEIGHT, PADDLE_Y, mount } = require('../game.js');
 
 test('paddle is bounded, follows input before launch, and rebounds balls upwards', () => {
   const game = new Game();
@@ -114,4 +114,71 @@ test('pause freezes play and losing the last life ends the game', () => {
   game.toggle();
   assert.equal(game.phase, 'playing');
   assert.equal(game.lives, 3);
+});
+
+test('mounted controls move a ready serve and pause or resume with the button', () => {
+  const listeners = new Map();
+  const element = id => ({
+    id,
+    addEventListener(type, handler) { listeners.set(id + ':' + type, handler); },
+    setAttribute() {},
+    focus() {},
+    classList: { toggle() {} }
+  });
+  const elements = Object.fromEntries([
+    'game', 'score', 'lives', 'level-label', 'overlay', 'overlay-kicker',
+    'overlay-title', 'overlay-copy', 'play', 'pause', 'game-status', 'restart', 'sound'
+  ].map(id => [id, element(id)]));
+  const positions = {};
+  let canvasFocuses = 0;
+  const ctx = new Proxy({}, {
+    get(target, key) {
+      if (key === 'createLinearGradient') return () => ({ addColorStop() {} });
+      if (key === 'roundRect') return (x, y) => { if (y === PADDLE_Y) positions.paddle = x; };
+      if (key === 'arc') return (x, y, radius) => { if (radius === 8) positions.ball = { x, y }; };
+      return target[key] || (() => {});
+    }
+  });
+  elements.game.getContext = () => ctx;
+  elements.game.focus = () => { canvasFocuses++; };
+  const doc = {
+    body: {},
+    getElementById: id => elements[id],
+    querySelectorAll: () => [],
+    addEventListener: (type, handler) => listeners.set('document:' + type, handler)
+  };
+  let frame;
+  const win = {
+    navigator: {},
+    addEventListener() {},
+    requestAnimationFrame: callback => { frame = callback; }
+  };
+  mount(doc, win);
+  assert.equal(elements.pause.disabled, true);
+  frame(100);
+  const initialPaddle = positions.paddle;
+  const initialY = positions.ball.y;
+  listeners.get('document:keydown')({ key: 'ArrowRight', target: doc.body, preventDefault() {} });
+  frame(150);
+  assert.ok(positions.paddle > initialPaddle);
+  assert.equal(positions.ball.x, positions.paddle + 58);
+  assert.equal(positions.ball.y, initialY);
+  listeners.get('document:keyup')({ key: 'ArrowRight' });
+  listeners.get('play:click')();
+  assert.equal(elements.pause.disabled, false);
+  assert.equal(elements.pause.textContent, 'Pause');
+  listeners.get('pause:click')();
+  assert.equal(elements.pause.textContent, 'Resume');
+  assert.equal(elements.overlay.hidden, false);
+  const pausedBall = { ...positions.ball };
+  frame(200);
+  assert.deepEqual(positions.ball, pausedBall);
+  listeners.get('pause:click')();
+  assert.equal(elements.pause.textContent, 'Pause');
+  assert.equal(elements.overlay.hidden, true);
+  assert.equal(canvasFocuses, 2);
+  frame(250);
+  assert.notEqual(positions.ball.y, pausedBall.y);
+  listeners.get('restart:click')();
+  assert.equal(elements.pause.disabled, true);
 });

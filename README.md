@@ -16,7 +16,7 @@ Open <http://localhost:8000/>. On a touch screen, drag to move the paddle;
 mouse and keyboard controls are also available. Choose a puppy category and
 clear the bricks to advance through its levels. Power-ups include extra balls,
 opposite-direction rebounds, and exploding balls. Sound can be muted in the
-game.
+game. Use the Pause button or Space to pause and resume.
 
 The app can be installed from a supported browser's install menu, or via
 **Add to Home Screen** on iOS. After the first online visit it can be played

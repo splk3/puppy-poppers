@@ -268,6 +268,8 @@
       $('level-label').textContent = 'LEVEL ' + String(game.level).padStart(2, '0') + ' · ' + CATEGORIES[game.category].name.toUpperCase();
       const overlay = $('overlay');
       overlay.hidden = game.phase === 'playing';
+      $('pause').disabled = game.phase !== 'playing' && game.phase !== 'paused';
+      $('pause').textContent = game.phase === 'paused' ? 'Resume' : 'Pause';
       if (!overlay.hidden) {
         const message = messages[game.phase];
         $('overlay-kicker').textContent = message[0]; $('overlay-title').innerHTML = message[1];
@@ -283,6 +285,7 @@
     game.emit = kind => { sound(kind); if (['change', 'pop', 'life', 'level', 'win', 'lose', 'multi', 'power', 'reverse', 'boom'].includes(kind)) sync(); };
     function start() { game.toggle(); sync(); if (game.phase === 'playing') canvas.focus({ preventScroll: true }); }
     $('play').addEventListener('click', start);
+    $('pause').addEventListener('click', () => { if (game.phase === 'playing' || game.phase === 'paused') start(); });
     $('restart').addEventListener('click', () => { keys.clear(); game.reset(); sync(); });
     doc.querySelectorAll('[data-category]').forEach(button => button.addEventListener('click', () => { keys.clear(); game.reset(button.dataset.category); sync(); }));
     $('sound').addEventListener('click', () => {
@@ -313,7 +316,7 @@
     function frame(time) {
       const dt = previous ? Math.min((time - previous) / 1000, .05) : 0;
       previous = time;
-      if (game.phase === 'playing') {
+      if (game.phase === 'playing' || game.phase === 'ready') {
         const direction = (keys.has('arrowright') || keys.has('d') ? 1 : 0) - (keys.has('arrowleft') || keys.has('a') ? 1 : 0);
         if (direction) game.movePaddle(game.paddle.x + direction * 500 * dt);
         game.step(dt);
