@@ -1,0 +1,117 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { Game, WIDTH, HEIGHT, PADDLE_Y } = require('../game.js');
+
+test('paddle is bounded, follows input before launch, and rebounds balls upwards', () => {
+  const game = new Game();
+  game.movePaddle(-100);
+  assert.equal(game.paddle.x, game.paddle.width / 2 + 8);
+  assert.equal(game.balls[0].x, game.paddle.x);
+  game.movePaddle(WIDTH + 100);
+  assert.equal(game.paddle.x, WIDTH - game.paddle.width / 2 - 8);
+  game.toggle();
+  const ball = game.balls[0];
+  Object.assign(ball, { x: game.paddle.x + 20, y: PADDLE_Y - 9, vx: 0, vy: 300 });
+  game.step(.02);
+  assert.ok(ball.vy < 0);
+  assert.ok(ball.vx > 0);
+});
+
+test('brick collisions rebound in the opposite direction from either side', () => {
+  for (const direction of [-1, 1]) {
+    const game = new Game();
+    game.toggle();
+    const brick = game.bricks[0];
+    game.bricks = [brick, game.bricks[7]];
+    const ball = game.balls[0];
+    Object.assign(ball, { x: brick.x + 30, y: direction < 0 ? brick.y + brick.height + 9 : brick.y - 9, vx: 0, vy: direction * 300 });
+    game.step(.015);
+    assert.equal(brick.alive, false);
+    assert.equal(Math.sign(ball.vy), -direction);
+    assert.equal(game.score, 10);
+  }
+});
+
+test('multiball survives a lost ball and only costs a life when all balls are lost', () => {
+  const game = new Game();
+  game.toggle();
+  const ball = game.balls[0];
+  game.pop(game.bricks.find(brick => brick.bonus === 'multi'), ball);
+  assert.equal(game.balls.length, 2);
+  Object.assign(ball, { y: HEIGHT + 20, vy: 100 });
+  game.step(.01);
+  assert.equal(game.balls.length, 1);
+  assert.equal(game.lives, 3);
+  Object.assign(game.balls[0], { y: HEIGHT + 20, vy: 100 });
+  game.step(.01);
+  assert.equal(game.lives, 2);
+  assert.equal(game.phase, 'ready');
+});
+
+test('explosive bonus clears nearby bricks on the next hit only', () => {
+  const game = new Game();
+  const ball = game.balls[0];
+  game.pop(game.bricks.find(brick => brick.bonus === 'boom'), ball);
+  assert.equal(ball.explosive, true);
+  const target = game.bricks[0];
+  game.hitBrick(target, ball, target.x + 20, target.y - 9);
+  assert.equal(ball.explosive, false);
+  assert.equal(target.alive, false);
+  assert.equal(game.bricks[1].alive, false);
+  assert.equal(game.bricks[7].alive, true);
+});
+
+test('reverse bonus temporarily flips paddle rebound direction without reversing controls', () => {
+  const game = new Game();
+  game.toggle();
+  const ball = game.balls[0];
+  game.pop(game.bricks.find(brick => brick.bonus === 'reverse'), ball);
+  assert.equal(game.reverseRemaining, 10);
+  game.movePaddle(500);
+  assert.equal(game.paddle.x, 500);
+  Object.assign(ball, { x: 520, y: PADDLE_Y - 9, vx: 0, vy: 300 });
+  game.step(.02);
+  assert.ok(ball.vx < 0);
+  assert.ok(ball.vy < 0);
+  game.reverseRemaining = .01;
+  game.step(.02);
+  assert.equal(game.reverseRemaining, 0);
+  Object.assign(ball, { x: 520, y: PADDLE_Y - 9, vx: 0, vy: 300 });
+  game.step(.02);
+  assert.ok(ball.vx > 0);
+});
+
+test('clearing boards advances levels, wins the game, and restart resets category and score', () => {
+  const game = new Game();
+  for (let level = 1; level <= 3; level++) {
+    game.toggle();
+    for (const brick of game.bricks) brick.alive = false;
+    game.step(.01);
+    assert.equal(game.phase, level === 3 ? 'won' : 'ready');
+  }
+  game.score = 123;
+  game.reset('cosmic');
+  assert.equal(game.category, 'cosmic');
+  assert.equal(game.level, 1);
+  assert.equal(game.score, 0);
+  assert.equal(game.lives, 3);
+  assert.equal(game.phase, 'ready');
+});
+
+test('pause freezes play and losing the last life ends the game', () => {
+  const game = new Game();
+  game.toggle();
+  game.toggle();
+  const y = game.balls[0].y;
+  game.step(.05);
+  assert.equal(game.balls[0].y, y);
+  game.toggle();
+  game.lives = 1;
+  Object.assign(game.balls[0], { y: HEIGHT + 20, vy: 100 });
+  game.step(.01);
+  assert.equal(game.phase, 'lost');
+  assert.equal(game.lives, 0);
+  game.toggle();
+  assert.equal(game.phase, 'playing');
+  assert.equal(game.lives, 3);
+});
